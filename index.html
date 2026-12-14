@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>チャット入力デモ(フリック入力)</title>
+<meta name="claude:search" content="スマートフォンのチャット画面を模した架空アプリのデモ。青を基調に緑の吹き出し。キーボードをタップするたびに用意された文章が1文字ずつフリック入力され、漢字変換の候補を選び、最後に削除キーの長押しで全文を消せる。">
+<style>
+:root{--fl:#eceef2;--flsel:#d3d7df;--bg:#f3f5f9;--chat:#fff;--theirs:#eef1f6;--headInk:#1b2437;--surface:#fff;--ink:#1b2437;--sub:#6b7a99;--accent:#2563eb;--head:#fff;--mine:#c4dbff;--mineInk:#0f2447;--key:#fff;--keyAlt:#adb3bc;--kb:#d2d5db;--line:#e3e6ee;
+box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--chat:#0e1626;--theirs:#222f4d;--headInk:#fff;--fl:#3a4157;--flsel:#4f5873;--bg:#0e1626;--surface:#17223a;--ink:#e8eefc;--sub:#8fa0c4;--accent:#5b8dff;--head:#14295c;--mine:#3b6fe0;--mineInk:#fff;--key:#33436a;--keyAlt:#222f4d;--kb:#141d33;--line:#263558}}
+:root[data-theme="dark"]{--chat:#0e1626;--theirs:#222f4d;--headInk:#fff;--fl:#3a4157;--flsel:#4f5873;--bg:#0e1626;--surface:#17223a;--ink:#e8eefc;--sub:#8fa0c4;--accent:#5b8dff;--head:#14295c;--mine:#3b6fe0;--mineInk:#fff;--key:#33436a;--keyAlt:#222f4d;--kb:#141d33;--line:#263558}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;touch-action:none;position:fixed;inset:0;width:100%}
+.phone{flex:1;min-height:0;width:100%;background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px 10px;background:var(--head);color:var(--headInk);border-bottom:1px solid var(--line)}
+.sb{flex:none;display:flex;justify-content:space-between;align-items:center;padding:env(safe-area-inset-top,0px) 10px 0;height:calc(20px + env(safe-area-inset-top,0px));background:var(--head);color:var(--headInk);font-size:12px;font-weight:600}
+.sb .g{display:flex;align-items:center;gap:5px}
+.sb svg{fill:currentColor;display:block}
+.back{font-size:22px;opacity:.8}
+.av{width:36px;height:36px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.nm{font-weight:700;font-size:15px;line-height:1.2}
+.stt{font-size:11px;opacity:.75}
+.more{margin-left:auto;letter-spacing:2px;opacity:.8}
+.msgs{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--chat)}
+.chip{align-self:center;font-size:11px;color:var(--sub);background:var(--bg);padding:3px 10px;border-radius:999px}
+.b{max-width:78%;padding:9px 13px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word}
+.b small{display:block;font-size:10px;margin-top:2px;opacity:.6}
+.th{align-self:flex-start;background:var(--theirs);border-radius:4px 18px 18px 18px}
+.me{align-self:flex-end;background:var(--mine);color:var(--mineInk);border-radius:18px 18px 4px 18px}
+.row{display:flex;align-items:flex-end;gap:6px;max-width:84%}
+.row.rt{align-self:flex-start;align-items:flex-start}
+.row.mine{align-self:flex-end}
+.row .b{max-width:none;align-self:auto}
+.mini{width:32px;height:32px;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.rd{font-size:10px;color:var(--sub);flex:none}
+.comp{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
+.plus{width:36px;height:36px;border-radius:12px;background:var(--bg);display:grid;place-items:center;color:var(--accent);font-size:20px;flex:none}
+#f{flex:1;min-height:38px;max-height:104px;overflow:auto;background:var(--bg);border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.5;word-break:break-all;position:relative;text-autospace:no-autospace;touch-action:pan-y}
+#f u{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--accent)}
+.ph{color:var(--sub);margin-left:6px}
+.ul{position:absolute;height:2px;background:var(--accent);pointer-events:none}
+#cr{position:absolute;left:12px;top:8px;width:2px;height:22px;background:var(--accent);animation:bl 1s steps(1) infinite;pointer-events:none}
+@keyframes bl{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#cr{animation:none}}
+#send{width:36px;height:36px;border-radius:12px;border:0;background:var(--bg);color:var(--sub);font-size:16px;flex:none}
+#send.on{background:var(--accent);color:#fff}
+.zone{flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;z-index:2;transition:transform .22s ease;will-change:transform}
+.zone.down{transform:translateY(100%)}
+.zone.gone{display:none}
+.cands{display:flex;gap:6px;padding:6px 10px;height:42px;background:var(--kb);overflow:hidden;align-items:center}
+.cands span{flex:none;padding:5px 12px;border-radius:8px;background:var(--key);font-size:14px;white-space:nowrap}
+.cands span.cur{outline:2px solid var(--sub)}
+.cands span.hit{background:var(--flsel)}
+.kb{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr .9fr;gap:6px;padding:6px 8px 12px;background:var(--kb)}
+.k{position:relative;height:46px;border-radius:9px;background:var(--key);display:grid;place-items:center;font-size:17px;box-shadow:0 1px 0 var(--line)}
+.k.alt{background:var(--keyAlt);font-size:13px}
+.k.big{grid-row:3/5;grid-column:5;height:auto}
+.k.hit{background:var(--flsel)}
+.fl{position:absolute;inset:0;z-index:8}
+.fl i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:21px;background:var(--fl);color:var(--ink);border-radius:10px;box-shadow:0 1px 6px #0002}
+.fl i.sel{background:var(--flsel)}
+.fl .p1{transform:translateX(-105%)}.fl .p2{transform:translateY(-105%)}.fl .p3{transform:translateX(105%)}.fl .p4{transform:translateY(105%)}
+#menu{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;background:#0006}
+#menu.on{display:flex}
+.sheet{background:var(--surface);width:min(420px,100%);max-height:56vh;display:flex;flex-direction:column;border-radius:0 0 18px 18px;box-shadow:0 8px 30px #0005;padding-top:env(safe-area-inset-top,0px)}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-weight:700;border-bottom:1px solid var(--line)}
+.sh button,.madd button,#fs{font:inherit;font-size:14px;color:var(--accent);background:none;border:0;padding:8px 10px}
+.mlist{flex:1;min-height:0;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:6px 12px}
+.mi{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+.mi label{flex:none;width:32px;font-size:11px;color:var(--sub);padding-top:10px}
+.mi textarea{flex:1;min-width:0;font:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:7px 10px;resize:none;overflow:hidden;min-height:38px}
+.mi .x{flex:none;color:var(--sub);background:none;border:0;font-size:18px;padding:6px}
+.madd{display:flex;justify-content:space-around;border-top:1px solid var(--line)}
+#fs{border-top:1px solid var(--line);width:100%;text-align:left;padding:12px 16px}
+#menu p{margin:0 16px 10px;font-size:12px;line-height:1.5;color:var(--sub)}
+#menu p:empty{display:none}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="sb"><span class="g"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx=".7"/><rect x="4.7" y="5" width="3" height="6" rx=".7"/><rect x="9.3" y="2.5" width="3" height="8.5" rx=".7"/><rect x="14" y="0" width="3" height="11" rx=".7"/></svg>4G</span><span class="g"><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".6" y=".6" width="21.8" height="10.8" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.2" y="2.2" width="18.6" height="7.6" rx="1.8"/><rect x="23.4" y="4" width="1.8" height="4" rx=".9" fill-opacity=".5"/></svg></span></div>
+  <header><span class="back">‹</span><div class="av">石</div><div><div class="nm">石黒社長</div><div class="stt">オンライン</div></div><span class="more">•••</span></header>
+  <div class="msgs" id="ms"></div>
+  <div class="comp"><div class="plus">+</div><div id="f"><span id="tx"></span><i id="cr"></i></div><button id="send" aria-label="送信">➤</button></div>
+  <div class="zone" id="z"><div class="cands" id="c"></div><div class="kb" id="kb"></div></div>
+</div>
+<div id="menu"><div class="sheet"><div class="sh"><span>メッセージを編集</span><button id="mc">閉じる</button></div><div class="mlist" id="ml"></div><div class="madd"><button data-add="t">+ 相手</button><button data-add="m">+ 自分</button><button data-add="d">+ 日付</button><button id="mrs">初期化</button></div><button id="fs">全画面表示にする</button><p id="mp"></p></div></div>
+<script>
+const FL={'あ':'あいうえお','か':'かきくけこ','さ':'さしすせそ','た':'たちつてと','な':'なにぬねの','は':'はひふへほ','ま':'まみむめも','や':'や(ゆ)よ','ら':'らりるれろ','わ':'わをんー','、':'、。?!'};
+const VO={が:'か',じ:'し',ど:'と',だ:'た',び:'ひ',ょ:'よ'};
+const LAYOUT=[['←','あ','か','さ','⌫'],['→','た','な','は','空白'],['ABC','ま','や','ら','確定'],['☆123','小','わ','、','']];
+const S=[
+['じつは','実は','実は|十は'],['、'],['えむしーあい','MCI','MCI|エムシーアイ'],['という'],
+['けいどにんちしょうがい','軽度認知障害','軽度認知障害|軽度認知症害'],['と'],['しんだん','診断','診断|信男'],['されました'],['。'],
+['あるつはいまーびょう','アルツハイマー病','アルツハイマー病|アルツハイマー'],['に'],['しんこう','進行','進行|信仰'],['する'],
+['かのうせい','可能性','可能性|可能制'],['も'],['あると'],['いわれていて','言われていて','言われていて|云われていて']
+];
+const $=id=>document.getElementById(id);
+const f=$('f'),tx=$('tx'),cr=$('cr'),cb=$('c'),send=$('send'),kb=$('kb'),keys={};
+LAYOUT.flat().forEach(l=>{
+  if(!l)return;
+  const e=document.createElement('div');
+  e.className='k'+(FL[l]||l==='小'?'':' alt')+(l==='確定'?' big':'');
+  e.dataset.k=l;
+  e.textContent=l==='小'?'小゛゜':FL[l]?[...FL[l]][0]:l;
+  kb.appendChild(e);keys[l]=e;
+});
+let text='',comp='',si=0,ci=0,del=false,q=Promise.resolve();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const D='あした:明日 あさ:朝 ある:ある ありがとう:ありがとう あの:あの あと:後 あなた:あなた あります:あります あるつはいまー:アルツハイマー あるつはいまーびょう:アルツハイマー病 いま:今 いつ:いつ いえ:家 いちど:一度 いろいろ:色々 いわれて:言われて いわれていて:言われていて うえ:上 うち:家 えき:駅 えがお:笑顔 えむしーあい:MCI かのうせい:可能性 かんがえ:考え かいしゃ:会社 かぞく:家族 かならず:必ず きょう:今日 きのう:昨日 きっと:きっと けいど:軽度 けいどにんちしょうがい:軽度認知障害 けんさ:検査 けっか:結果 こんにちは:こんにちは こんど:今度 ということ:ということ さっそく:早速 さいきん:最近 しんだん:診断 しんこう:進行 しょうじょう:症状 しごと:仕事 しばらく:しばらく すみません:すみません すぐ:すぐ じつは:実は じぶん:自分 じかん:時間 じゃあ:じゃあ せんせい:先生 そうだん:相談 そして:そして たぶん:多分 ただ:ただ ちょっと:ちょっと つぎ:次 ところ:所 とても:とても ときどき:時々 なにか:何か なかなか:なかなか にんち:認知 にちじょう:日常 はい:はい はなし:話 はんだん:判断 ひとり:一人 ふあん:不安 へんこう:変更 まだ:まだ もうしわけありません:申し訳ありません もんだい:問題 よろしく:よろしく れんらく:連絡 わたし:私 わかりました:分かりました'.split(' ').map(s=>s.split(':'));
+const kata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+const H=new Set(['軽度認知障害','アルツハイマー病','アルツハイマー','MCI']);
+const ok=(d,p)=>!H.has(d[1])||p.length>=Math.ceil(d[0].length*.6);
+function fill(a,x){return[...new Set([...a,...D.filter(d=>!H.has(d[1])&&d[1]!==x).map(d=>d[1])])].slice(0,40)}
+function sug(p){if(!p)return[];const cur=S[si]?S[si][1]:'';const ok2=d=>!H.has(d[1])&&d[1]!==cur;return fill([p,...D.filter(d=>d[0].startsWith(p)&&ok2(d)).map(d=>d[1]),kata(p),...D.filter(d=>d[0][0]===p[0]&&ok2(d)).map(d=>d[1])],cur)}
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function render(){
+  if(text||comp)tx.textContent=text+comp;else tx.innerHTML='<span class="ph">メッセージを入力</span>';
+  send.classList.toggle('on',!!(text||comp));
+  f.scrollTop=f.scrollHeight;
+  place();
+}
+function place(){
+  const fr=f.getBoundingClientRect();let x=12,y=8,h=22;
+  f.querySelectorAll('.ul').forEach(e=>e.remove());
+  if(comp&&tx.firstChild){const g=document.createRange();g.setStart(tx.firstChild,text.length);g.setEnd(tx.firstChild,text.length+comp.length);for(const r of g.getClientRects()){if(r.width<1)continue;const d=document.createElement('i');d.className='ul';d.style.left=(r.left-fr.left+f.scrollLeft)+'px';d.style.top=(r.bottom-fr.top+f.scrollTop-3)+'px';d.style.width=r.width+'px';f.appendChild(d)}}
+  if(text||comp){
+    const w=document.createTreeWalker(tx,NodeFilter.SHOW_TEXT);let n,l=null;
+    while(n=w.nextNode())l=n;
+    if(l&&l.length){const g=document.createRange();g.setStart(l,l.length-1);g.setEnd(l,l.length);const rs=g.getClientRects(),r=rs[rs.length-1];if(r){x=r.right-fr.left+f.scrollLeft;y=r.top-fr.top+f.scrollTop;h=r.height}}
+  }
+  cr.style.left=x+'px';cr.style.top=y+'px';cr.style.height=h+'px';
+}
+addEventListener('resize',place);
+function chips(a){cb.innerHTML=a.map(x=>'<span>'+esc(x)+'</span>').join('');return[...cb.children]}
+function setSt(){}
+function loc(c){
+  for(const k in FL){const i=[...FL[k]].indexOf(c);if(i>=0)return[k,i,0]}
+  const b=VO[c];for(const k in FL){const i=[...FL[k]].indexOf(b);if(i>=0)return[k,i,1]}
+}
+async function flick(c){
+  document.querySelectorAll('.fl').forEach(e=>e.remove());
+  const[k,i]=loc(c),el=keys[k],base=comp;
+  const fl=document.createElement('div');fl.className='fl';
+  fl.innerHTML=[...FL[k]].map((ch,n)=>'<i data-n="'+n+'" class="p'+n+(n===0?' sel':'')+'">'+ch+'</i>').join('');
+  el.appendChild(fl);
+  await sleep(70);
+  fl.querySelector('.sel').classList.remove('sel');
+  fl.querySelector('[data-n="'+i+'"]').classList.add('sel');
+  await sleep(110);
+  comp=base+c;render();chips(sug(comp));
+  fl.style.display='none';fl.remove();
+}
+async function mod(c){
+  const k=keys['小'];k.classList.add('hit');await sleep(120);k.classList.remove('hit');
+  comp=[...comp].slice(0,-1).join('')+c;render();chips(sug(comp));
+}
+function commit(s){text+=s;comp='';chips([]);si++;ci=0;render();setSt()}
+async function step(){
+  if(del||si>=S.length)return;
+  const[r,o,a]=S[si],cs=[...r].flatMap(c=>VO[c]?[[VO[c],c],[c,c,1]]:[[c,c]]);
+  if(ci<cs.length){
+    if(cs[ci][2])await mod(cs[ci][1]);else await flick(cs[ci][0]);ci++;
+    if(ci===cs.length){
+      if(o){chips(fill([o,...a.split('|'),r,kata(r)]))}
+    }
+    return;
+  }
+  if(o){const c=cb.children[0];if(c){c.classList.add('hit');await sleep(220)}commit(o)}
+  else{const k=keys['確定'];k.classList.add('hit');await sleep(160);k.classList.remove('hit');commit(r)}
+}
+function tap(){q=q.then(step)}
+function reset(){si=0;ci=0;text='';comp='';chips([]);render();setSt()}
+function syncCi(){const r=S[si]?S[si][0]:'';while(comp&&!r.startsWith(comp))comp=[...comp].slice(0,-1).join('');ci=[...comp].reduce((n,c)=>n+(VO[c]?2:1),0)}
+function cut(n){
+  if(comp){comp=[...comp].slice(0,-n).join('');syncCi();chips(sug(comp))}
+  else text=[...text].slice(0,-n).join('');
+  render();
+}
+async function delLoop(){
+  del=true;setSt();cut(1);
+  await sleep(450);
+  for(let d=0;del&&(text||comp);d++){cut(d<3?1:3);await sleep(d<3?110:40)}
+  del=false;
+  if(!text&&!comp)reset();else setSt();
+}
+const dk=keys['⌫'];let timer=null,held=false;
+function release(){clearTimeout(timer);timer=null;dk.classList.remove('hit');del=false}
+dk.addEventListener('pointerup',()=>{const short=timer&&!held;release();if(short)tap()});
+dk.addEventListener('pointercancel',release);
+dk.addEventListener('pointerleave',release);
+$('z').addEventListener('contextmenu',e=>e.preventDefault());
+$('z').addEventListener('pointerdown',e=>{
+  if(del||ptrs.size>1)return;
+  if(e.target.closest('[data-k="⌫"]')){
+    dk.classList.add('hit');held=false;
+    timer=setTimeout(()=>{held=true;if(text||comp)delLoop()},350);
+    return;
+  }
+  tap();
+});
+let shown=true;
+function kbShow(v){
+  if(v===shown)return;shown=v;
+  const z=$('z');
+  if(v){z.classList.remove('gone');void z.offsetHeight;z.classList.remove('down')}
+  else{release();z.classList.add('down');setTimeout(()=>{if(!shown)z.classList.add('gone')},230)}
+}
+document.querySelector('header').addEventListener('pointerdown',()=>kbShow(false));
+document.querySelector('.msgs').addEventListener('pointerdown',()=>kbShow(false));
+f.addEventListener('pointerdown',()=>kbShow(true));
+const ptrs=new Set();let mt=null;const mn=$('menu');
+const fsOn=()=>!!document.fullscreenElement;
+const FSMSG='このブラウザは全画面表示に対応していません。iPhoneのSafariでは、アドレスバーの左の「ぁあ」を押して「ツールバーを隠す」を選ぶと、ほぼ全画面になります。';
+function openMenu(){ptrs.clear();$('fs').textContent=fsOn()?'全画面を終了':'全画面表示にする';$('mp').textContent=document.documentElement.requestFullscreen?'':FSMSG;mn.classList.add('on');buildEd()}
+document.addEventListener('pointerdown',e=>{if(mn.classList.contains('on'))return;ptrs.add(e.pointerId);if(ptrs.size===2){clearTimeout(mt);mt=setTimeout(()=>{if(ptrs.size>=2)openMenu()},600)}},true);
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)clearTimeout(mt)};
+document.addEventListener('pointerup',up,true);
+document.addEventListener('pointercancel',up,true);
+let ty=0;
+document.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{
+  const s=e.target.closest&&e.target.closest('.msgs,#f,.mlist');
+  if(!s){e.preventDefault();return}
+  const dy=e.touches[0].clientY-ty,max=s.scrollHeight-s.clientHeight;
+  if(max<=1||(s.scrollTop<=0&&dy>0)||(s.scrollTop>=max-1&&dy<0))e.preventDefault();
+},{passive:false});
+const DEF=[['d','先週'],['t','お疲れさま。先日の見積もりの件、先方から返事は来たかな？'],['m','お疲れさまです。本日の午前中にご連絡をいただきました。条件面は概ね問題なさそうです。'],['t','それはよかった。細かいところは君に任せるよ。'],['m','承知しました。明日までに契約書の案をまとめます。'],['t','頼んだ。無理のないようにね。'],['m','ありがとうございます。'],['d','昨日'],['t','契約書、確認したよ。丁寧にまとまっていて助かった。'],['m','ありがとうございます。修正点があれば遠慮なくおっしゃってください。'],['t','第3条だけ、表現を整えておいてくれるかな。'],['m','かしこまりました。午後に修正版をお送りします。'],['m','修正版をお送りしました。ご確認をお願いいたします。'],['t','確認した。これで進めよう。'],['m','ありがとうございます。'],['t','そういえば、来週の出張の手配はどうなっている？'],['m','新幹線とホテルは手配済みです。日程表は明日お渡しします。'],['t','さすがだね。助かるよ。'],['d','今日'],['t','お疲れさま。何か話があるそうだね。'],['m','はい、少しご報告したいことがありまして。']];
+let M=[];
+try{const s=JSON.parse(localStorage.getItem('msgs3')||'null');if(Array.isArray(s))M=s}catch(e){}
+if(!M.length)M=DEF.map(([w,x])=>({w,x}));
+const ms=$('ms'),ml=$('ml'),LBL={t:'相手',m:'自分',d:'日付'};
+function save(){try{localStorage.setItem('msgs3',JSON.stringify(M))}catch(e){}}
+function drawMsgs(){
+  ms.innerHTML=M.map(m=>m.w==='d'?'<div class="chip">'+esc(m.x)+'</div>':m.w==='t'?'<div class="row rt"><div class="mini">石</div><div class="b th">'+esc(m.x)+'</div></div>':'<div class="row mine"><span class="rd">既読</span><div class="b me">'+esc(m.x)+'</div></div>').join('');
+  ms.scrollTop=ms.scrollHeight;
+}
+function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+function buildEd(){
+  ml.innerHTML='';
+  M.forEach((m,i)=>{
+    const r=document.createElement('div');r.className='mi';
+    r.innerHTML='<label>'+LBL[m.w]+'</label><textarea rows="1"></textarea><button class="x" aria-label="削除">✕</button>';
+    const t=r.querySelector('textarea');t.value=m.x;
+    t.addEventListener('input',()=>{m.x=t.value;grow(t);save();drawMsgs()});
+    r.querySelector('.x').onclick=()=>{M.splice(i,1);save();buildEd();drawMsgs()};
+    ml.appendChild(r);
+  });
+  ml.querySelectorAll('textarea').forEach(grow);
+}
+function closeMenu(){mn.classList.remove('on');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
+$('mc').onclick=closeMenu;
+mn.addEventListener('pointerdown',e=>{if(e.target===mn)closeMenu()});
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{M.push({w:b.dataset.add,x:''});save();buildEd();drawMsgs();const t=ml.querySelector('.mi:last-child textarea');ml.scrollTop=ml.scrollHeight;if(t)t.focus()});
+$('mrs').onclick=()=>{M=DEF.map(([w,x])=>({w,x}));save();buildEd();drawMsgs()};
+drawMsgs();
+$('fs').onclick=async()=>{
+  try{if(fsOn())await document.exitFullscreen();else await document.documentElement.requestFullscreen();mn.classList.remove('on')}
+  catch(err){$('mp').textContent=FSMSG}
+};
+reset();
+</script>
+</body>
+</html>
